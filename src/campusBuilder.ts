@@ -13,6 +13,26 @@ import {
 } from './campusData';
 import type { ConcreteFloorId, FloorGroupData, ThemeMode } from './types';
 
+export interface InteractiveDoor {
+  id: string;
+  floor: ConcreteFloorId;
+  pivot: THREE.Group;
+  mesh: THREE.Mesh;
+  baseAngle: number;
+  isOpen: boolean;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface InteractiveHotspot {
+  roomId: string;
+  floor: ConcreteFloorId;
+  group: THREE.Group;
+  ring: THREE.Mesh;
+  hitMesh: THREE.Mesh;
+}
+
 export interface CampusSceneRefs {
   campusGroup: THREE.Group;
   buildingGroup: THREE.Group;
@@ -20,6 +40,11 @@ export interface CampusSceneRefs {
   interiorGroups: Record<ConcreteFloorId, THREE.Group>;
   roofGroup: THREE.Group;
   floorData: Record<ConcreteFloorId, FloorGroupData>;
+  doors: InteractiveDoor[];
+  hotspots: InteractiveHotspot[];
+  doorMat: THREE.MeshLambertMaterial;
+  doorHoverMat: THREE.MeshLambertMaterial;
+  hotspotMat: THREE.MeshBasicMaterial;
   applyTheme: (theme: ThemeMode, scene: THREE.Scene) => void;
 }
 
@@ -126,6 +151,9 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
     treeTrunk: new THREE.MeshLambertMaterial({ color: 0x1e3a6e }),
     stairs: new THREE.MeshLambertMaterial({ color: 0xdbe5f4 }),
     utility: new THREE.MeshLambertMaterial({ color: 0xeef3fa }),
+    door: new THREE.MeshLambertMaterial({ color: 0x3b64a0 }),
+    doorHover: new THREE.MeshLambertMaterial({ color: 0x2563eb, emissive: 0x1d4ed8, emissiveIntensity: 0.35 }),
+    hotspot: new THREE.MeshBasicMaterial({ color: 0x1d4ed8, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
   };
 
   const campusGroup = new THREE.Group();
@@ -247,7 +275,16 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   const floorGroups = {} as Record<ConcreteFloorId, THREE.Group>;
   const interiorGroups = {} as Record<ConcreteFloorId, THREE.Group>;
   const floorData = {} as Record<ConcreteFloorId, FloorGroupData>;
+  const doors: InteractiveDoor[] = [];
+  const hotspots: InteractiveHotspot[] = [];
   const diagRot = -(32 * Math.PI) / 180;
+
+  // Shared geometries for interactive doors & spatial hotspots (60fps instanced/shared!)
+  const unitDoorGeo = new THREE.BoxGeometry(0.055, 1, 1);
+  unitDoorGeo.translate(0, 0.5, 0.5);
+  const hotspotRingGeo = new THREE.RingGeometry(0.42, 0.58, 24);
+  hotspotRingGeo.rotateX(-Math.PI / 2);
+  const hotspotHitGeo = new THREE.CylinderGeometry(0.7, 0.7, 0.4, 12);
 
   for (const fl of FLOOR_ORDER) {
     const baseY = getFloorBaseY(fl);
@@ -382,6 +419,61 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
     }
     if (built.trimGeometry) {
       group.add(new THREE.Mesh(built.trimGeometry, mats.trim));
+    }
+
+    // Create interactive hinged doors (clickable/tappable + auto-open in Walk/Route mode!)
+    built.doorDefs.forEach((d, idx) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(d.hingeX, d.baseY, d.hingeZ);
+      pivot.rotation.y = d.baseAngle + 0.28; // Slightly ajar architectural look by default
+      const doorMesh = new THREE.Mesh(unitDoorGeo, mats.door);
+      doorMesh.scale.set(1, d.height, d.width);
+      pivot.add(doorMesh);
+      group.add(pivot);
+
+      const doorId = `${fl}-door-${idx}`;
+      const record: InteractiveDoor = {
+        id: doorId,
+        floor: fl,
+        pivot,
+        mesh: doorMesh,
+        baseAngle: d.baseAngle,
+        isOpen: false,
+        x: d.hingeX + Math.sin(d.baseAngle) * (d.width * 0.5),
+        y: d.baseY,
+        z: d.hingeZ + Math.cos(d.baseAngle) * (d.width * 0.5),
+      };
+      doorMesh.userData.doorRef = record;
+      doors.push(record);
+    });
+
+    // Create interactive spatial spot beacons on major rooms on this floor
+    for (const room of CAMPUS_ROOMS) {
+      if (room.floor !== fl) continue;
+      if (
+        room.category === 'building' ||
+        room.category === 'transit' ||
+        room.category === 'library' ||
+        room.category === 'studio' ||
+        room.category === 'lounge' ||
+        room.id.includes('010') ||
+        room.id.includes('019') ||
+        room.id.includes('216') ||
+        room.id.includes('602') ||
+        room.id.includes('211')
+      ) {
+        const hGroup = new THREE.Group();
+        hGroup.position.set(room.x, baseY + 0.28, room.z);
+        const ring = new THREE.Mesh(hotspotRingGeo, mats.hotspot);
+        const hitMesh = new THREE.Mesh(
+          hotspotHitGeo,
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitMesh.userData.roomRef = room;
+        hGroup.add(ring, hitMesh);
+        group.add(hGroup);
+        hotspots.push({ roomId: room.id, floor: fl, group: hGroup, ring, hitMesh });
+      }
     }
 
     // 4f. Proper 2-Flight Dog-Leg Staircases with Landings & Guardrails (G..5)
@@ -619,6 +711,8 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
       mats.treeTrunk.color.setHex(0x4b77be);
       mats.edge.color.setHex(0x60a5fa);
       mats.lineLight.color.setHex(0x38bdf8);
+      mats.door.color.setHex(0x38bdf8);
+      mats.hotspot.color.setHex(0x38bdf8);
     } else {
       targetScene.background = new THREE.Color(0xf4f7fb);
       targetScene.fog = new THREE.Fog(0xf4f7fb, 160, 340);
@@ -640,6 +734,8 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
       mats.treeTrunk.color.setHex(0x1e3a6e);
       mats.edge.color.setHex(0x0e244d);
       mats.lineLight.color.setHex(0x254880);
+      mats.door.color.setHex(0x3b64a0);
+      mats.hotspot.color.setHex(0x1d4ed8);
     }
   };
 
@@ -650,6 +746,11 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
     interiorGroups,
     roofGroup,
     floorData,
+    doors,
+    hotspots,
+    doorMat: mats.door,
+    doorHoverMat: mats.doorHover,
+    hotspotMat: mats.hotspot,
     applyTheme,
   };
 }

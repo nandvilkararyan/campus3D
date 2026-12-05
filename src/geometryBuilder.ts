@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { WallCollider, WallSegment } from './types';
+import type { DoorDef, WallCollider, WallSegment } from './types';
 
 export interface BuiltWallsResult {
   solidGeometry: THREE.BufferGeometry;
@@ -8,6 +8,7 @@ export interface BuiltWallsResult {
   trimGeometry: THREE.BufferGeometry | null;
   edgeGeometry: THREE.BufferGeometry;
   colliders: WallCollider[];
+  doorDefs: DoorDef[];
 }
 
 /**
@@ -77,8 +78,8 @@ export function safeMerge(geos: THREE.BufferGeometry[]): THREE.BufferGeometry | 
 }
 
 /**
- * Builds merged wall geometry, window glass, architectural trim (door frames, ajar door leaves,
- * window mullions & sunshades), crisp edges, and 2D capsule colliders.
+ * Builds merged wall geometry, window glass, architectural trim (door frames, window mullions & sunshades),
+ * interactive hinged door definitions, crisp edges, and 2D capsule colliders.
  */
 export function buildWallsFromSegments(
   segments: WallSegment[],
@@ -90,6 +91,7 @@ export function buildWallsFromSegments(
   const glassParts: THREE.BufferGeometry[] = [];
   const trimParts: THREE.BufferGeometry[] = [];
   const colliders: WallCollider[] = [];
+  const doorDefs: DoorDef[] = [];
 
   for (const seg of segments) {
     const dx = seg.x2 - seg.x1;
@@ -100,7 +102,6 @@ export function buildWallsFromSegments(
     const angle = Math.atan2(dx, dz);
     const wallH = seg.height ?? defaultHeight;
     const thick = seg.thickness ?? defaultThickness;
-    // Unit tangent (along wall) and normal (perpendicular in XZ)
     const tx = dx / len;
     const tz = dz / len;
     const nx = tz;
@@ -139,7 +140,7 @@ export function buildWallsFromSegments(
           );
         }
 
-        // Architectural Door Frame (2 jambs + top frame) + ajar door leaf for interior/standard doors
+        // Door frame + emit interactive hinged door definition for standard doors
         if (spLen <= 2.45 && sp.doorH >= 2.0) {
           const jThick = thick + 0.04;
           const j1x = seg.x1 + dx * sp.t0 + tx * 0.03;
@@ -150,22 +151,14 @@ export function buildWallsFromSegments(
           trimParts.push(makeBox(jThick, sp.doorH, 0.06, j2x, baseY + sp.doorH * 0.5, j2z, angle));
           trimParts.push(makeBox(jThick, 0.07, spLen, mx, baseY + sp.doorH - 0.035, mz, angle));
 
-          // Slightly ajar door leaf (hinged on j1, swung 35 deg so it never blocks Walk Mode!)
-          const leafW = Math.min(spLen - 0.1, 1.05);
-          const swingAng = angle + 0.62;
-          const ldx = Math.sin(swingAng);
-          const ldz = Math.cos(swingAng);
-          trimParts.push(
-            makeBox(
-              0.045,
-              sp.doorH - 0.08,
-              leafW,
-              j1x + ldx * (leafW * 0.5),
-              baseY + (sp.doorH - 0.08) * 0.5,
-              j1z + ldz * (leafW * 0.5),
-              swingAng
-            )
-          );
+          doorDefs.push({
+            hingeX: j1x,
+            baseY,
+            hingeZ: j1z,
+            baseAngle: angle,
+            width: Math.min(spLen - 0.1, 1.15),
+            height: sp.doorH - 0.08,
+          });
         }
       } else {
         if (seg.isWindowWall && spLen > 1.3 && wallH >= 2.6) {
@@ -182,12 +175,10 @@ export function buildWallsFromSegments(
             makeBox(thick * 0.28, winH, spLen - 0.06, mx, baseY + sillH + winH * 0.5, mz, angle)
           );
 
-          // Window Sill, Header Frame & Vertical Mullions every ~2.2m
           trimParts.push(makeBox(thick + 0.08, 0.07, spLen, mx, baseY + sillH + 0.02, mz, angle));
           trimParts.push(
             makeBox(thick + 0.08, 0.07, spLen, mx, baseY + sillH + winH - 0.02, mz, angle)
           );
-          // Exterior concrete sun-breaker chajja overhang (characteristic of Indian campus buildings)
           trimParts.push(
             makeBox(
               0.42,
@@ -229,5 +220,5 @@ export function buildWallsFromSegments(
   const trimGeometry = safeMerge(trimParts);
   const edgeGeometry = new THREE.EdgesGeometry(solidGeometry, 28);
 
-  return { solidGeometry, glassGeometry, trimGeometry, edgeGeometry, colliders };
+  return { solidGeometry, glassGeometry, trimGeometry, edgeGeometry, colliders, doorDefs };
 }

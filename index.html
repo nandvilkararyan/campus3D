@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Vasantdada Patil College — 3D Architecture Explorer</title>
   </head>
   <body>
@@ -16,7 +16,7 @@
       <header class="hud-top">
         <div class="brand-card">
           <div class="brand-badge">3D</div>
-          <div>
+          <div class="brand-text">
             <h1>VASANTDADA PATIL COLLEGE</h1>
             <p id="subtitle-text">Engineering &amp; Visual Arts · G+6 Blueprint</p>
           </div>
@@ -25,10 +25,10 @@
         <div class="top-controls">
           <div class="segmented" role="group" aria-label="Navigation Mode">
             <button id="btn-mode-orbit" class="seg-btn active" title="Orbit / Drone Camera">
-              <span class="dot"></span> Orbit / Drone
+              <span class="dot"></span> Drone
             </button>
             <button id="btn-mode-walk" class="seg-btn" title="First-Person Walk Mode">
-              <span class="dot"></span> Walk Inside
+              <span class="dot"></span> Walk
             </button>
           </div>
 
@@ -49,12 +49,17 @@
         </div>
       </header>
 
-      <!-- Left Directory / Quick Jump Panel -->
+      <!-- Left Panel (Desktop Sidebar / Mobile Slide-Up Sheet): Directory + Route Planner -->
       <aside class="hud-left" id="directory-panel">
         <div class="panel-header">
-          <span>CAMPUS DIRECTORY</span>
+          <div class="panel-tabs">
+            <button id="tab-directory" class="tab-btn active">Directory</button>
+            <button id="tab-route" class="tab-btn">Route A→B</button>
+          </div>
           <button id="btn-toggle-dir" class="icon-btn" title="Collapse/Expand">−</button>
         </div>
+
+        <!-- Directory Tab -->
         <div class="panel-body" id="directory-body">
           <input
             id="room-search"
@@ -64,12 +69,42 @@
           />
           <div id="directory-list" class="dir-list"></div>
         </div>
+
+        <!-- Minimum-Distance Route Planner Tab -->
+        <div class="panel-body hidden" id="route-body">
+          <label class="field-label" for="route-from">Start Location</label>
+          <select id="route-from" class="route-select"></select>
+
+          <div class="route-swap-row">
+            <label class="field-label" for="route-to">Destination</label>
+            <button id="btn-swap-route" class="mini-link-btn" type="button">⇅ Swap</button>
+          </div>
+          <select id="route-to" class="route-select"></select>
+
+          <div class="route-mode-row">
+            <button id="btn-route-stairs" class="seg-btn active" type="button">Via Stairs</button>
+            <button id="btn-route-lift" class="seg-btn" type="button">Via Lifts</button>
+          </div>
+
+          <div class="route-actions">
+            <button id="btn-calc-route" class="primary-btn" type="button">Show Path</button>
+            <button id="btn-play-route" class="accent-outline-btn" type="button">▶ Play Walk</button>
+          </div>
+
+          <div id="route-summary" class="route-summary hidden">
+            <div class="route-metrics">
+              <span id="route-dist">-- m</span>
+              <span id="route-eta">-- s walk</span>
+            </div>
+            <ol id="route-steps-list" class="route-steps-list"></ol>
+          </div>
+        </div>
       </aside>
 
-      <!-- Right Floor Navigation Stack (G + 6 Upper Floors) -->
-      <aside class="hud-right">
-        <div class="floor-panel">
-          <div class="floor-title">FLOOR NAV (G+6)</div>
+      <!-- Right Floor Navigation Stack (G + 6 Upper Floors) & Minimap -->
+      <aside class="hud-right" id="hud-right">
+        <div class="floor-panel" id="floor-panel">
+          <div class="floor-title">FLOOR NAV</div>
           <div class="floor-buttons" id="floor-buttons">
             <button class="floor-btn active" data-floor="all" title="Full Complex Exterior (0)">
               <span class="fl-code">ALL</span>
@@ -106,7 +141,7 @@
           </div>
           <div class="floor-divider"></div>
           <button id="btn-toggle-cutaway" class="action-btn" title="Toggle Floor Cutaway vs Intact Building (C)">
-            Building: Intact
+            Shell: Intact
           </button>
           <button id="btn-toggle-labels" class="action-btn active" title="Toggle 3D Labels (L)">
             Labels: ON
@@ -117,7 +152,7 @@
         </div>
 
         <!-- Live Mini-Map -->
-        <div class="minimap-card">
+        <div class="minimap-card" id="minimap-card">
           <div class="minimap-header">
             <span>SITE MINIMAP</span>
             <span class="compass-n">N ▲</span>
@@ -126,14 +161,58 @@
         </div>
       </aside>
 
+      <!-- Interactive Spot / Room Card (on clicking/tapping 3D hotspot) -->
+      <div id="spot-card" class="spot-card hidden">
+        <div class="spot-card-head">
+          <div>
+            <span id="spot-badge" class="spot-badge">1F</span>
+            <h3 id="spot-title">Room Name</h3>
+          </div>
+          <button id="btn-close-spot" class="icon-btn" type="button">×</button>
+        </div>
+        <p id="spot-meta" class="spot-meta"></p>
+        <div class="spot-actions">
+          <button id="btn-spot-walk" class="primary-btn" type="button">Walk Here</button>
+          <button id="btn-spot-from" class="action-btn" type="button">Start Here</button>
+          <button id="btn-spot-to" class="action-btn" type="button">Route To</button>
+        </div>
+      </div>
+
+      <!-- Active Route Walkthrough Video Player Bar -->
+      <div id="route-player" class="route-player hidden">
+        <div class="rp-info">
+          <span class="rp-live-dot"></span>
+          <span id="rp-instruction">Follow path...</span>
+          <span id="rp-stats" class="rp-stats"></span>
+        </div>
+        <div class="rp-controls">
+          <button id="btn-rp-play" class="rp-btn" type="button">▶ Play</button>
+          <button id="btn-rp-speed" class="rp-btn" type="button">1x</button>
+          <button id="btn-rp-clear" class="rp-btn danger" type="button">✕</button>
+        </div>
+      </div>
+
+      <!-- Mobile Virtual Walk Joystick (only visible in Walk Mode on touch/mobile) -->
+      <div id="mobile-joystick" class="mobile-joystick hidden" aria-label="Walk Joystick">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+
       <!-- Walk Mode Crosshair & Prompt -->
       <div id="walk-reticle" class="walk-reticle hidden"></div>
       <div id="walk-prompt" class="walk-prompt hidden"></div>
 
-      <!-- Bottom Controls Hint -->
+      <!-- Mobile Bottom Navigation Dock (keeps all tools accessible on smartphones) -->
+      <nav class="mobile-dock" id="mobile-dock" aria-label="Mobile Campus Controls">
+        <button id="mob-btn-dir" class="mob-btn" type="button">Directory</button>
+        <button id="mob-btn-route" class="mob-btn" type="button">Route A→B</button>
+        <button id="mob-btn-floors" class="mob-btn" type="button">Floors</button>
+        <button id="mob-btn-map" class="mob-btn" type="button">Minimap</button>
+      </nav>
+
+      <!-- Bottom Controls Hint (Desktop) -->
       <footer class="hud-bottom">
         <div id="controls-hint" class="controls-hint">
-          <strong>Orbit:</strong> Left-drag rotate · Right-drag pan · Scroll zoom · <strong>WASD</strong> glide · <strong>Q/E</strong> altitude · Keys <strong>G, 1–6, 0</strong> floors
+          <strong>Drone:</strong> Drag rotate · Scroll zoom · Click doors/spots to interact · <strong>WASD</strong> glide · <strong>C</strong> Cutaway · <strong>G, 1–6</strong> floors
         </div>
       </footer>
     </div>

@@ -2,6 +2,7 @@ export type ConcreteFloorId = 'G' | '1' | '2' | '3' | '4' | '5' | '6';
 export type FloorId = 'all' | ConcreteFloorId;
 export type NavMode = 'orbit' | 'walk';
 export type ThemeMode = 'blueprint' | 'night';
+export type RouteMode = 'stairs' | 'elevator';
 
 export interface WallSegment {
   x1: number;
@@ -27,6 +28,15 @@ export interface WallCollider {
   x2: number;
   z2: number;
   halfThick: number;
+}
+
+export interface DoorDef {
+  hingeX: number;
+  baseY: number;
+  hingeZ: number;
+  baseAngle: number;
+  width: number;
+  height: number;
 }
 
 export interface RoomDef {
@@ -61,4 +71,21 @@ export interface FloorGroupData {
   baseY: number;
   height: number;
   colliders: WallCollider[];
+}
+
+export interface RouteWaypoint {
+  x: number;
+  y: number;
+  z: number;
+  floor: ConcreteFloorId;
+  instruction?: string;
+}
+
+export interface RouteResult {
+  fromRoom: RoomDef;
+  toRoom: RoomDef;
+  points: RouteWaypoint[];
+  distanceMeters: number;
+  estimatedSeconds: number;
+  stepsSummary: string[];
 }
