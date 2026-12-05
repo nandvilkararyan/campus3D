@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vasantdada Patil College — 3D Architecture Explorer</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="campus-canvas"></canvas>
+
+      <!-- 3D Projected Room & Landmark Labels -->
+      <div id="labels-layer" aria-hidden="true"></div>
+
+      <!-- Top Bar -->
+      <header class="hud-top">
+        <div class="brand-card">
+          <div class="brand-badge">3D</div>
+          <div>
+            <h1>VASANTDADA PATIL COLLEGE</h1>
+            <p id="subtitle-text">Engineering &amp; Visual Arts · G+6 Blueprint</p>
+          </div>
+        </div>
+
+        <div class="top-controls">
+          <div class="segmented" role="group" aria-label="Navigation Mode">
+            <button id="btn-mode-orbit" class="seg-btn active" title="Orbit / Drone Camera">
+              <span class="dot"></span> Orbit / Drone
+            </button>
+            <button id="btn-mode-walk" class="seg-btn" title="First-Person Walk Mode">
+              <span class="dot"></span> Walk Inside
+            </button>
+          </div>
+
+          <div class="segmented" role="group" aria-label="Visual Theme">
+            <button id="btn-theme-blueprint" class="seg-btn active" title="Classic Architectural Blueprint">
+              Blueprint
+            </button>
+            <button id="btn-theme-night" class="seg-btn" title="Dark CAD Blueprint">
+              Dark CAD
+            </button>
+          </div>
+
+          <div class="fps-pill" id="fps-pill" title="Live Render Performance">
+            <span class="fps-dot"></span>
+            <span id="fps-value">60</span> FPS
+            <span class="fps-ms" id="ms-value">16.7ms</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Left Directory / Quick Jump Panel -->
+      <aside class="hud-left" id="directory-panel">
+        <div class="panel-header">
+          <span>CAMPUS DIRECTORY</span>
+          <button id="btn-toggle-dir" class="icon-btn" title="Collapse/Expand">−</button>
+        </div>
+        <div class="panel-body" id="directory-body">
+          <input
+            id="room-search"
+            type="search"
+            placeholder="Search rooms (e.g. 113, 602, Lab)..."
+            autocomplete="off"
+          />
+          <div id="directory-list" class="dir-list"></div>
+        </div>
+      </aside>
+
+      <!-- Right Floor Navigation Stack (G + 6 Upper Floors) -->
+      <aside class="hud-right">
+        <div class="floor-panel">
+          <div class="floor-title">FLOOR NAV (G+6)</div>
+          <div class="floor-buttons" id="floor-buttons">
+            <button class="floor-btn active" data-floor="all" title="Full Complex Exterior (0)">
+              <span class="fl-code">ALL</span>
+              <span class="fl-name">Exterior</span>
+            </button>
+            <button class="floor-btn" data-floor="6" title="Sixth Floor Plan (6)">
+              <span class="fl-code">6F</span>
+              <span class="fl-name">601–616</span>
+            </button>
+            <button class="floor-btn" data-floor="5" title="Fifth Floor Plan (5)">
+              <span class="fl-code">5F</span>
+              <span class="fl-name">501–516</span>
+            </button>
+            <button class="floor-btn" data-floor="4" title="Fourth Floor Plan (4)">
+              <span class="fl-code">4F</span>
+              <span class="fl-name">401–417</span>
+            </button>
+            <button class="floor-btn" data-floor="3" title="Third Floor Plan (3)">
+              <span class="fl-code">3F</span>
+              <span class="fl-name">301–317</span>
+            </button>
+            <button class="floor-btn" data-floor="2" title="Second Floor Plan (2)">
+              <span class="fl-code">2F</span>
+              <span class="fl-name">201–216</span>
+            </button>
+            <button class="floor-btn" data-floor="1" title="First Floor Plan (1)">
+              <span class="fl-code">1F</span>
+              <span class="fl-name">101–113</span>
+            </button>
+            <button class="floor-btn" data-floor="G" title="Ground Floor Plan (G)">
+              <span class="fl-code">GF</span>
+              <span class="fl-name">001–019</span>
+            </button>
+          </div>
+          <div class="floor-divider"></div>
+          <button id="btn-toggle-cutaway" class="action-btn" title="Toggle Floor Cutaway vs Intact Building (C)">
+            Building: Intact
+          </button>
+          <button id="btn-toggle-labels" class="action-btn active" title="Toggle 3D Labels (L)">
+            Labels: ON
+          </button>
+          <button id="btn-reset-cam" class="action-btn" title="Reset Camera (R)">
+            Reset View
+          </button>
+        </div>
+
+        <!-- Live Mini-Map -->
+        <div class="minimap-card">
+          <div class="minimap-header">
+            <span>SITE MINIMAP</span>
+            <span class="compass-n">N ▲</span>
+          </div>
+          <canvas id="minimap-canvas" width="210" height="122"></canvas>
+        </div>
+      </aside>
+
+      <!-- Walk Mode Crosshair & Prompt -->
+      <div id="walk-reticle" class="walk-reticle hidden"></div>
+      <div id="walk-prompt" class="walk-prompt hidden"></div>
+
+      <!-- Bottom Controls Hint -->
+      <footer class="hud-bottom">
+        <div id="controls-hint" class="controls-hint">
+          <strong>Orbit:</strong> Left-drag rotate · Right-drag pan · Scroll zoom · <strong>WASD</strong> glide · <strong>Q/E</strong> altitude · Keys <strong>G, 1–6, 0</strong> floors
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
