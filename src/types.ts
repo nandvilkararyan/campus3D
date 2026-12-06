@@ -1,7 +1,7 @@
 export type ConcreteFloorId = 'G' | '1' | '2' | '3' | '4' | '5' | '6';
 export type FloorId = 'all' | ConcreteFloorId;
 export type NavMode = 'orbit' | 'walk';
-export type ThemeMode = 'blueprint' | 'night';
+export type ThemeMode = 'realistic' | 'blueprint' | 'night';
 export type RouteMode = 'stairs' | 'elevator';
 
 export interface WallSegment {

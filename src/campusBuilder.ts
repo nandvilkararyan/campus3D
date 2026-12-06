@@ -126,34 +126,37 @@ function appendDogLegStair(
 
 export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   const mats = {
-    ground: new THREE.MeshLambertMaterial({ color: 0xf4f7fb }),
-    walkway: new THREE.MeshLambertMaterial({ color: 0xe7eef8 }),
-    road: new THREE.MeshLambertMaterial({ color: 0xdbe5f3 }),
-    wall: new THREE.MeshLambertMaterial({ color: 0xffffff }),
-    slab: new THREE.MeshLambertMaterial({ color: 0xf0f4fa }),
-    ceilingBeam: new THREE.MeshLambertMaterial({ color: 0xe2eaf6 }),
-    corridor: new THREE.MeshLambertMaterial({ color: 0xe3ecf7 }),
+    ground: new THREE.MeshLambertMaterial({ color: 0x4e8b29 }),
+    lawn: new THREE.MeshLambertMaterial({ color: 0x5b9e31 }),
+    walkway: new THREE.MeshLambertMaterial({ color: 0xa9563b }),
+    road: new THREE.MeshLambertMaterial({ color: 0x4a5058 }),
+    wall: new THREE.MeshLambertMaterial({ color: 0xe0d6c2 }),
+    slab: new THREE.MeshLambertMaterial({ color: 0xd2cab9 }),
+    ceilingBeam: new THREE.MeshLambertMaterial({ color: 0xc9c0ae }),
+    corridor: new THREE.MeshLambertMaterial({ color: 0xc6beac }),
     glass: new THREE.MeshBasicMaterial({
-      color: 0x3b82f6,
+      color: 0x2b3c4a,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.42,
       depthWrite: false,
     }),
-    trim: new THREE.MeshLambertMaterial({ color: 0x335387 }),
-    board: new THREE.MeshLambertMaterial({ color: 0x16325c }),
-    edge: new THREE.LineBasicMaterial({ color: 0x0e244d, transparent: true, opacity: 0.9 }),
-    lineLight: new THREE.LineBasicMaterial({ color: 0x254880, transparent: true, opacity: 0.65 }),
-    furniture: new THREE.MeshLambertMaterial({ color: 0xc8d8ef }),
-    seat: new THREE.MeshLambertMaterial({ color: 0x4b6fa3 }),
-    lightPanel: new THREE.MeshBasicMaterial({ color: 0xffffff }),
-    column: new THREE.MeshLambertMaterial({ color: 0xdce6f5 }),
-    treeCanopy: new THREE.MeshLambertMaterial({ color: 0xe4edf9 }),
-    treeTrunk: new THREE.MeshLambertMaterial({ color: 0x1e3a6e }),
-    stairs: new THREE.MeshLambertMaterial({ color: 0xdbe5f4 }),
-    utility: new THREE.MeshLambertMaterial({ color: 0xeef3fa }),
-    door: new THREE.MeshLambertMaterial({ color: 0x3b64a0 }),
+    trim: new THREE.MeshLambertMaterial({ color: 0x4d463c }),
+    board: new THREE.MeshLambertMaterial({ color: 0x1c4a35 }),
+    edge: new THREE.LineBasicMaterial({ color: 0x594f42, transparent: true, opacity: 0.45 }),
+    lineLight: new THREE.LineBasicMaterial({ color: 0xe5e7eb, transparent: true, opacity: 0.75 }),
+    furniture: new THREE.MeshLambertMaterial({ color: 0xb89060 }),
+    seat: new THREE.MeshLambertMaterial({ color: 0x3b424c }),
+    lightPanel: new THREE.MeshBasicMaterial({ color: 0xfffcf2 }),
+    column: new THREE.MeshLambertMaterial({ color: 0xd8ceba }),
+    treeCanopy: new THREE.MeshLambertMaterial({ color: 0x2f6e24 }),
+    treeTrunk: new THREE.MeshLambertMaterial({ color: 0x543c2a }),
+    stairs: new THREE.MeshLambertMaterial({ color: 0xc9c1b0 }),
+    utility: new THREE.MeshLambertMaterial({ color: 0xc98b60 }),
+    door: new THREE.MeshLambertMaterial({ color: 0x7e5333 }),
     doorHover: new THREE.MeshLambertMaterial({ color: 0x2563eb, emissive: 0x1d4ed8, emissiveIntensity: 0.35 }),
     hotspot: new THREE.MeshBasicMaterial({ color: 0x1d4ed8, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
+    curb: new THREE.MeshLambertMaterial({ color: 0xffffff }),
+    car: new THREE.MeshLambertMaterial({ color: 0xffffff }),
   };
 
   const campusGroup = new THREE.Group();
@@ -162,7 +165,7 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   scene.add(campusGroup);
   campusGroup.add(buildingGroup);
 
-  // 1. Site Ground & Architectural Grid
+  // 1. Site Ground, Sunlit Lawns & Architectural Grid
   const groundGeo = new THREE.PlaneGeometry(240, 160);
   groundGeo.rotateX(-Math.PI / 2);
   const ground = new THREE.Mesh(groundGeo, mats.ground);
@@ -170,8 +173,30 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   ground.receiveShadow = true;
   campusGroup.add(ground);
 
+  // Foreground Lawn (south of rainbow curb Z=22..38 & Courtyard lawn, matching the campus photo)
+  const lawnParts = [
+    makeBox(120, 0.04, 15.5, 1, -0.015, 29.8),
+    makePolygonSlab(
+      [
+        [-35.0, -2.5],
+        [-35.0, -17.5],
+        diagPt(2, 3.8),
+        diagPt(33, 3.8),
+        [-2.5, 6.2],
+        [1.5, 12.2],
+        swPt(20.5, -2.0),
+      ],
+      0.04,
+      -0.02
+    ),
+  ];
+  const lawnMesh = new THREE.Mesh(safeMerge(lawnParts)!, mats.lawn);
+  lawnMesh.receiveShadow = true;
+  campusGroup.add(lawnMesh);
+
   const grid = new THREE.GridHelper(220, 55, 0x9fb4d6, 0xd6e1f2);
   grid.position.y = -0.03;
+  grid.visible = false;
   campusGroup.add(grid);
 
   const siteLinePts: THREE.Vector3[] = [];
@@ -189,17 +214,18 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   const walkwayParts: THREE.BufferGeometry[] = [
     makePolygonSlab(
       [
-        [-35.5, -2.0],
-        [-35.5, -21.0],
-        diagPt(4, 3.2),
-        diagPt(38, 3.2),
-        [4.5, 9.8],
-        swPt(21, -1.5),
+        [-35.2, -2.0],
+        [-35.2, -18.2],
+        diagPt(0, 3.2),
+        diagPt(33, 3.2),
+        [-2.2, 6.5],
+        [2.0, 13.0],
+        swPt(21.5, -2.8),
       ],
       0.06,
       0.0
     ),
-    makeBox(52, 0.06, 7.5, 28, 0.01, 17.0),
+    makeBox(56, 0.06, 8.6, 26, 0.01, 17.3),
     makeBox(4.5, 0.06, 34, -51, 0.01, -14),
     // Main Ground Entrance Portico Steps (A' Wing South)
     makeBox(5.6, 0.14, 2.8, 35.4, 0.07, 14.3),
@@ -218,30 +244,29 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   campusGroup.add(canopyMesh);
   campusGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(porticoCanopyGeo, 25), mats.edge));
 
-  // Road & Parking Bays
+  // Road & Side Parking Bays (keeping foreground green lawn clear!)
   const roadParts: THREE.BufferGeometry[] = [
-    makeBox(128, 0.05, 9.0, 1, 0.005, 39),
-    makeBox(44, 0.05, 14.0, 26, 0.005, 27.5),
-    makeBox(22, 0.05, 14.0, -34, 0.005, 27.5),
+    makeBox(128, 0.05, 9.0, 1, 0.005, 42),
+    makeBox(26, 0.05, 12.0, -41, 0.005, 29),
+    makeBox(14, 0.05, 6.5, 18, 0.005, 18.2),
   ];
   campusGroup.add(new THREE.Mesh(safeMerge(roadParts)!, mats.road));
 
-  for (let i = 0; i < 13; i++) {
-    const px = 6 + i * 3.2;
-    siteLinePts.push(new THREE.Vector3(px, 0.04, 21.0), new THREE.Vector3(px, 0.04, 26.0));
-    siteLinePts.push(new THREE.Vector3(px, 0.04, 29.5), new THREE.Vector3(px, 0.04, 34.0));
+  for (let i = 0; i < 4; i++) {
+    const px = 12 + i * 3.2;
+    siteLinePts.push(new THREE.Vector3(px, 0.04, 15.2), new THREE.Vector3(px, 0.04, 21.0));
   }
-  for (let i = 0; i < 6; i++) {
-    const px = -43 + i * 3.2;
-    siteLinePts.push(new THREE.Vector3(px, 0.04, 21.0), new THREE.Vector3(px, 0.04, 26.0));
+  for (let i = 0; i < 7; i++) {
+    const px = -51 + i * 3.2;
+    siteLinePts.push(new THREE.Vector3(px, 0.04, 23.2), new THREE.Vector3(px, 0.04, 28.2));
   }
   for (let rx = -58; rx < 62; rx += 6) {
-    siteLinePts.push(new THREE.Vector3(rx, 0.04, 39), new THREE.Vector3(rx + 3.2, 0.04, 39));
+    siteLinePts.push(new THREE.Vector3(rx, 0.04, 42), new THREE.Vector3(rx + 3.2, 0.04, 42));
   }
 
   // 3. Site Utilities (Generator & Pump Room)
-  const [genX, genZ] = diagPt(37, -14.5);
-  const [pumpX, pumpZ] = swPt(8, 15.5);
+  const [genX, genZ] = diagPt(26, -15.5);
+  const [pumpX, pumpZ] = swPt(10, 15.0);
   const [rampX, rampZ] = swPt(18, 11.2);
   const utilGeo = safeMerge([
     makeBox(6.5, 2.6, 4.2, genX, 1.3, genZ, -(32 * Math.PI) / 180),
@@ -304,35 +329,31 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
     slabMesh.receiveShadow = true;
     group.add(slabMesh);
 
-    // Subtle corridor paving strip
+    // Subtle corridor paving strip (aligned cleanly with mitered Central Knuckle & A' Wing)
     const corrParts = [
-      makeBox(47.0, 0.025, 3.0, 28.2, baseY + 0.23, 11.4),
+      makeBox(49.5, 0.025, 3.0, 27.0, baseY + 0.23, 11.4),
       makePolygonSlab(
-        [diagPt(0, 0.1), diagPt(40, 0.1), diagPt(40, 3.1), diagPt(0, 3.1)],
+        [diagPt(0, 0.1), diagPt(35, 0.1), diagPt(35, 3.1), diagPt(0, 3.1)],
         0.025,
         baseY + 0.22
       ),
     ];
     group.add(new THREE.Mesh(safeMerge(corrParts)!, mats.corridor));
 
-    // 4b. Structural Ceiling Drop Beams & Stairwell Edge Curbs (seen when looking up inside!)
+    // 4b. Structural Ceiling Drop Beams (aligned cleanly inside each wing!)
     const beamParts: THREE.BufferGeometry[] = [];
-    // A' Wing transverse beams every 5.2m
-    for (let bx = 6.0; bx <= 51.0; bx += 5.2) {
-      beamParts.push(makeBox(0.28, 0.26, 15.2, bx, ceilY - 0.13, 5.25));
+    // A' Wing transverse beams (starting east of Central Knuckle at X=11.2)
+    for (let bx = 11.2; bx <= 51.5; bx += 5.05) {
+      beamParts.push(makeBox(0.28, 0.26, 15.0, bx, ceilY - 0.13, 5.25));
     }
-    // A' Wing longitudinal corridor beam
-    beamParts.push(makeBox(47.2, 0.28, 0.28, 28.2, ceilY - 0.14, 9.8));
-    // B' Wing transverse beams
+    beamParts.push(makeBox(49.5, 0.28, 0.28, 27.0, ceilY - 0.14, 9.8));
     for (let bz = -27; bz <= -3; bz += 4.3) {
-      beamParts.push(makeBox(12.2, 0.26, 0.28, -41.8, ceilY - 0.13, bz));
+      beamParts.push(makeBox(12.0, 0.26, 0.28, -41.8, ceilY - 0.13, bz));
     }
-    // Diagonal Spine transverse beams
-    for (let bu = 2; bu <= 40; bu += 5.5) {
+    for (let bu = 2; bu <= 34; bu += 5.5) {
       const [bx, bz] = diagPt(bu, -3.0);
-      beamParts.push(makeBox(0.28, 0.26, 12.2, bx, ceilY - 0.13, bz, diagRot));
+      beamParts.push(makeBox(0.28, 0.26, 12.0, bx, ceilY - 0.13, bz, diagRot));
     }
-    // SW Wing beams (G..5)
     if (fl !== '6') {
       for (let su = 2; su <= 19; su += 5.5) {
         const [bx, bz] = swPt(su, 4.1);
@@ -344,16 +365,14 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
 
     // 4c. Structural RCC Columns (InstancedMesh -> 1 draw call per floor!)
     const colPositions: Array<[number, number, number]> = [];
-    // A' Wing grid columns
-    for (let cx = 5.0; cx <= 51.8; cx += 5.2) {
+    for (let cx = 11.2; cx <= 51.8; cx += 5.05) {
       colPositions.push([cx, -2.35, 0], [cx, 9.8, 0], [cx, 12.85, 0]);
     }
-    // B' Wing grid columns
+    colPositions.push([2.2, 12.85, 0], [6.5, 12.85, 0], [2.2, 9.8, 0], [8.5, 9.8, 0]);
     for (const cz of [-27.8, -19.2, -10.6, -2.2]) {
       colPositions.push([-47.8, cz, 0], [-38.5, cz, 0], [-35.65, cz, 0]);
     }
-    // Diagonal Spine columns
-    for (let cu = 0.5; cu <= 40.5; cu += 6.5) {
+    for (let cu = 0.5; cu <= 34.5; cu += 6.5) {
       for (const cv of [-9.0, 0.0, 3.05]) {
         const [wx, wz] = diagPt(cu, cv);
         colPositions.push([wx, wz, diagRot]);
@@ -482,25 +501,25 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
     const railParts: THREE.BufferGeometry[] = [];
 
     if (fl !== '6') {
-      // Main Central Staircase (X: 10.3..14.7, Z: -2.1..3.8)
-      appendDogLegStair(stairParts, railParts, 12.5, 0.85, baseY + 0.18, FLOOR_HEIGHT, 0, 4.2, 5.6);
-      // NW Staircase (X: -35.1..-30.4, Z: -27.6..-22.1)
-      appendDogLegStair(stairParts, railParts, -32.75, -24.85, baseY + 0.18, FLOOR_HEIGHT, 0, 4.3, 5.2);
-      // SW Staircase
-      const [swSx, swSz] = swPt(2.0, 3.2);
-      appendDogLegStair(stairParts, railParts, swSx, swSz, baseY + 0.18, FLOOR_HEIGHT, diagRot, 3.1, 6.2);
+      // Main Central Staircase (X: 11.5..15.9, Z: -2.2..4.0)
+      appendDogLegStair(stairParts, railParts, 13.7, 0.9, baseY + 0.18, FLOOR_HEIGHT, 0, 4.2, 5.8);
+      // NW Staircase (X: -34.9..-29.8, Z: -30.2..-23.8)
+      appendDogLegStair(stairParts, railParts, -32.35, -27.0, baseY + 0.18, FLOOR_HEIGHT, 0, 4.5, 5.8);
+      // SW Staircase (inside SW Stairwell bay swPt(0.6..4.8, 0.4..8.2))
+      const [swSx, swSz] = swPt(2.7, 4.3);
+      appendDogLegStair(stairParts, railParts, swSx, swSz, baseY + 0.18, FLOOR_HEIGHT, diagRot, 3.6, 6.8);
     }
 
     // Safety guardrails around stairwell openings on floors 1F..6F
     if (fl !== 'G') {
-      railParts.push(makeBox(4.5, 0.95, 0.07, 12.5, baseY + 0.68, 3.8));
-      railParts.push(makeBox(4.8, 0.95, 0.07, -32.75, baseY + 0.68, -22.2));
+      railParts.push(makeBox(4.5, 0.95, 0.07, 13.7, baseY + 0.68, 4.0));
+      railParts.push(makeBox(5.1, 0.95, 0.07, -32.35, baseY + 0.68, -23.8));
     }
 
-    // Central Elevator Cab & Metallic Doors on every floor (X: 5.2..8.3, Z: 3.5)
+    // Central Elevator Cab & Metallic Doors on every floor (X: 3.8..7.2, Z: 3.0)
     railParts.push(
-      makeBox(0.85, 2.25, 0.08, 6.3, baseY + 1.32, 3.45),
-      makeBox(0.85, 2.25, 0.08, 7.2, baseY + 1.32, 3.45)
+      makeBox(0.85, 2.25, 0.08, 5.05, baseY + 1.32, 2.95),
+      makeBox(0.85, 2.25, 0.08, 5.95, baseY + 1.32, 2.95)
     );
 
     if (stairParts.length > 0) {
@@ -634,23 +653,31 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
     };
   }
 
-  // 5. Roof Slabs (Main 6F Roof + 5F Terrace over SW Courtyard Wing + Stair Penthouses)
+  // 5. Roof Slabs (Unified Mitered 6F Roof + 5F SW Terrace + Stair Penthouses)
   const topY = FLOOR_ORDER.length * FLOOR_HEIGHT; // 26.6m
   const terraceY = 6 * FLOOR_HEIGHT; // 22.8m
   const roofParts: THREE.BufferGeometry[] = [
     ...getFloorSlabsXZ('6').map((poly) => makePolygonSlab(poly, 0.32, topY)),
     makePolygonSlab(
-      [swPt(-2, -1.5), swPt(21, -1.5), swPt(21, 9.8), swPt(-2, 9.8)],
+      [
+        [-35.2, -2.0],
+        swPt(0, -2.8),
+        swPt(21.5, -2.8),
+        swPt(21.5, 10.2),
+        swPt(0, 10.2),
+        [-48.0, 2.2],
+        [-48.0, -2.0],
+      ],
       0.28,
       terraceY
     ),
     // Staircase Headroom Penthouses & Lift Machine Room
-    makeBox(5.2, 2.8, 7.6, 12.5, topY + 1.55, 1.3),
-    makeBox(3.8, 3.2, 4.0, 6.75, topY + 1.75, 1.5),
-    makeBox(5.6, 2.8, 7.0, -32.7, topY + 1.55, -24.5),
+    makeBox(5.2, 2.8, 7.6, 13.7, topY + 1.55, 1.4),
+    makeBox(3.6, 3.2, 4.0, 5.5, topY + 1.75, 1.1),
+    makeBox(5.8, 2.8, 7.2, -32.35, topY + 1.55, -27.0),
     // Roof Perimeter Parapet Coping
-    makeBox(47.6, 0.85, 0.3, 28.2, topY + 0.74, -2.35),
-    makeBox(47.6, 0.85, 0.3, 28.2, topY + 0.74, 12.85),
+    makeBox(41.4, 0.85, 0.3, 31.4, topY + 0.74, -2.35),
+    makeBox(50.2, 0.85, 0.3, 27.0, topY + 0.74, 12.85),
     makeBox(0.3, 0.85, 15.5, 51.85, topY + 0.74, 5.25),
     makeBox(0.3, 0.85, 26.0, -47.85, topY + 0.74, -15.0),
   ];
@@ -662,12 +689,12 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   roofGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(roofGeo, 24), mats.edge));
   buildingGroup.add(roofGroup);
 
-  // 6. Instanced Architectural Trees (2 draw calls total!)
+  // 6. Instanced Architectural Trees, Ashoka Trees, Rainbow Curbs & Parked Cars
   const treeCoords: Array<[number, number, number]> = [
     [-20, -4, 1.0], [-14, 3, 1.1],
     [-55, -34, 1.2], [-55, -18, 1.1], [-55, 0, 1.15], [-42, -36, 1.1], [-22, -34, 1.05],
     [-4, -26, 1.1], [12, -16, 1.0], [28, -12, 1.15], [46, -12, 1.2], [58, -4, 1.15], [58, 14, 1.2],
-    [-52, 22, 1.1], [-18, 22, 1.05], [2, 22, 1.1], [54, 24, 1.2], [-52, 33, 1.0], [54, 33, 1.1],
+    [-52, 22, 1.1], [-18, 22, 1.05], [54, 24, 1.2], [-52, 33, 1.0], [54, 33, 1.1],
   ];
   const trunkGeo = new THREE.CylinderGeometry(0.22, 0.3, 2.2, 7);
   trunkGeo.translate(0, 1.1, 0);
@@ -681,6 +708,7 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   const dummy = new THREE.Object3D();
   treeCoords.forEach(([tx, tz, sc], idx) => {
     dummy.position.set(tx, 0, tz);
+    dummy.rotation.set(0, 0, 0);
     dummy.scale.setScalar(sc);
     dummy.updateMatrix();
     trunkInst.setMatrixAt(idx, dummy.matrix);
@@ -688,11 +716,120 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   });
   campusGroup.add(trunkInst, canopyInst);
 
+  // Iconic row of slender green Ashoka trees along the A' Wing terracotta forecourt (from photo!)
+  const ashokaPositions: Array<[number, number, number]> = [
+    [14, 20.4, 1.0], [18.5, 20.4, 1.1], [23, 20.4, 1.05], [27.5, 20.4, 1.15],
+    [32, 20.4, 1.0], [39.5, 20.4, 1.05], [44, 20.4, 1.1], [48.5, 20.4, 1.0],
+  ];
+  const ashokaTrunkGeo = new THREE.CylinderGeometry(0.14, 0.2, 1.6, 6);
+  ashokaTrunkGeo.translate(0, 0.8, 0);
+  const ashokaConeGeo = new THREE.ConeGeometry(1.05, 4.4, 8);
+  ashokaConeGeo.translate(0, 3.4, 0);
+  const ashokaTrunkInst = new THREE.InstancedMesh(ashokaTrunkGeo, mats.treeTrunk, ashokaPositions.length);
+  const ashokaConeInst = new THREE.InstancedMesh(ashokaConeGeo, mats.treeCanopy, ashokaPositions.length);
+  ashokaConeInst.castShadow = true;
+  ashokaPositions.forEach(([ax, az, sc], idx) => {
+    dummy.position.set(ax, 0, az);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(sc);
+    dummy.updateMatrix();
+    ashokaTrunkInst.setMatrixAt(idx, dummy.matrix);
+    ashokaConeInst.setMatrixAt(idx, dummy.matrix);
+  });
+  campusGroup.add(ashokaTrunkInst, ashokaConeInst);
+
+  // Iconic Multi-Color Painted Lawn Curb Border (from campus photo!)
+  const rainbowColors = [0xdc4a38, 0xec7e2d, 0xeab308, 0x3da54b, 0x2563eb, 0x7c3aed];
+  const curbCoords: Array<[number, number, number]> = [];
+  for (let cx = -24; cx <= 54; cx += 1.8) {
+    curbCoords.push([cx, 21.8, 0]);
+  }
+  const curbGeo = new THREE.BoxGeometry(1.75, 0.36, 0.36);
+  const curbInst = new THREE.InstancedMesh(curbGeo, mats.curb, curbCoords.length);
+  const tmpColor = new THREE.Color();
+  curbCoords.forEach(([cx, cz, ry], idx) => {
+    dummy.position.set(cx, 0.18, cz);
+    dummy.rotation.set(0, ry, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    curbInst.setMatrixAt(idx, dummy.matrix);
+    tmpColor.setHex(rainbowColors[idx % rainbowColors.length]);
+    curbInst.setColorAt(idx, tmpColor);
+  });
+  if (curbInst.instanceColor) curbInst.instanceColor.needsUpdate = true;
+  campusGroup.add(curbInst);
+
+  // Parked Cars in Campus Forecourt & Side Parking Bays (matching photo)
+  const carSpots: Array<[number, number, number, number]> = [
+    [13.6, 17.8, 0, 0xf1f5f9],
+    [16.8, 17.8, 0, 0xcbd5e1],
+    [20.0, 17.8, 0, 0xe2e8f0],
+    [-33.0, 25.8, 0, 0x64748b],
+    [-39.4, 25.8, 0, 0xf8fafc],
+    [-45.8, 25.8, 0, 0xdbeafe],
+  ];
+  const carGeo = safeMerge([
+    makeBox(1.85, 0.65, 4.1, 0, 0.42, 0),
+    makeBox(1.6, 0.55, 2.2, 0, 0.98, -0.15),
+  ])!;
+  const carInst = new THREE.InstancedMesh(carGeo, mats.car, carSpots.length);
+  carInst.castShadow = true;
+  carSpots.forEach(([cx, cz, ry, col], idx) => {
+    dummy.position.set(cx, 0.05, cz);
+    dummy.rotation.set(0, ry, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    carInst.setMatrixAt(idx, dummy.matrix);
+    tmpColor.setHex(col);
+    carInst.setColorAt(idx, tmpColor);
+  });
+  if (carInst.instanceColor) carInst.instanceColor.needsUpdate = true;
+  campusGroup.add(carInst);
+
   // Instant Theme Switcher
   const applyTheme = (theme: ThemeMode, targetScene: THREE.Scene) => {
-    if (theme === 'night') {
+    if (theme === 'realistic') {
+      targetScene.background = new THREE.Color(0x7bb7e8);
+      targetScene.fog = new THREE.Fog(0x9ccbf0, 175, 360);
+      grid.visible = false;
+      lawnMesh.visible = true;
+      curbInst.visible = true;
+      carInst.visible = true;
+      ashokaTrunkInst.visible = true;
+      ashokaConeInst.visible = true;
+      mats.ground.color.setHex(0x4e8b29);
+      mats.lawn.color.setHex(0x5b9e31);
+      mats.walkway.color.setHex(0xa9563b);
+      mats.road.color.setHex(0x4a5058);
+      mats.wall.color.setHex(0xe0d6c2);
+      mats.slab.color.setHex(0xd2cab9);
+      mats.ceilingBeam.color.setHex(0xc9c0ae);
+      mats.corridor.color.setHex(0xc6beac);
+      mats.glass.color.setHex(0x2b3c4a);
+      mats.glass.opacity = 0.42;
+      mats.furniture.color.setHex(0xb89060);
+      mats.trim.color.setHex(0x4d463c);
+      mats.board.color.setHex(0x1c4a35);
+      mats.lightPanel.color.setHex(0xfffcf2);
+      mats.column.color.setHex(0xd8ceba);
+      mats.stairs.color.setHex(0xc9c1b0);
+      mats.utility.color.setHex(0xc98b60);
+      mats.treeCanopy.color.setHex(0x2f6e24);
+      mats.treeTrunk.color.setHex(0x543c2a);
+      mats.edge.color.setHex(0x594f42);
+      mats.edge.opacity = 0.45;
+      mats.lineLight.color.setHex(0xe5e7eb);
+      mats.door.color.setHex(0x7e5333);
+      mats.hotspot.color.setHex(0x1d4ed8);
+    } else if (theme === 'night') {
       targetScene.background = new THREE.Color(0x071327);
       targetScene.fog = new THREE.Fog(0x071327, 150, 320);
+      grid.visible = true;
+      lawnMesh.visible = false;
+      curbInst.visible = false;
+      carInst.visible = false;
+      ashokaTrunkInst.visible = false;
+      ashokaConeInst.visible = false;
       mats.ground.color.setHex(0x091934);
       mats.walkway.color.setHex(0x0f254a);
       mats.road.color.setHex(0x0c1f3f);
@@ -700,6 +837,8 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
       mats.slab.color.setHex(0x0e2245);
       mats.ceilingBeam.color.setHex(0x143060);
       mats.corridor.color.setHex(0x163366);
+      mats.glass.color.setHex(0x3b82f6);
+      mats.glass.opacity = 0.24;
       mats.furniture.color.setHex(0x1c3d75);
       mats.trim.color.setHex(0x38bdf8);
       mats.board.color.setHex(0x09172e);
@@ -710,12 +849,19 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
       mats.treeCanopy.color.setHex(0x163566);
       mats.treeTrunk.color.setHex(0x4b77be);
       mats.edge.color.setHex(0x60a5fa);
+      mats.edge.opacity = 0.9;
       mats.lineLight.color.setHex(0x38bdf8);
       mats.door.color.setHex(0x38bdf8);
       mats.hotspot.color.setHex(0x38bdf8);
     } else {
       targetScene.background = new THREE.Color(0xf4f7fb);
       targetScene.fog = new THREE.Fog(0xf4f7fb, 160, 340);
+      grid.visible = true;
+      lawnMesh.visible = false;
+      curbInst.visible = false;
+      carInst.visible = false;
+      ashokaTrunkInst.visible = false;
+      ashokaConeInst.visible = false;
       mats.ground.color.setHex(0xf4f7fb);
       mats.walkway.color.setHex(0xe7eef8);
       mats.road.color.setHex(0xdbe5f3);
@@ -723,6 +869,8 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
       mats.slab.color.setHex(0xf0f4fa);
       mats.ceilingBeam.color.setHex(0xe2eaf6);
       mats.corridor.color.setHex(0xe3ecf7);
+      mats.glass.color.setHex(0x3b82f6);
+      mats.glass.opacity = 0.24;
       mats.furniture.color.setHex(0xc8d8ef);
       mats.trim.color.setHex(0x335387);
       mats.board.color.setHex(0x16325c);
@@ -733,6 +881,7 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
       mats.treeCanopy.color.setHex(0xe4edf9);
       mats.treeTrunk.color.setHex(0x1e3a6e);
       mats.edge.color.setHex(0x0e244d);
+      mats.edge.opacity = 0.9;
       mats.lineLight.color.setHex(0x254880);
       mats.door.color.setHex(0x3b64a0);
       mats.hotspot.color.setHex(0x1d4ed8);

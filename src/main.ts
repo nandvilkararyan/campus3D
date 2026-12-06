@@ -3,7 +3,14 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { buildCampusScene, type InteractiveDoor } from './campusBuilder';
-import { CAMPUS_ROOMS, diagPt, FLOOR_HEIGHT, FLOOR_ORDER, getFloorBaseY, swPt } from './campusData';
+import {
+  CAMPUS_ROOMS,
+  FLOOR_HEIGHT,
+  FLOOR_ORDER,
+  getFloorBaseY,
+  getFloorSlabsXZ,
+  swPt,
+} from './campusData';
 import { computeMinimumRoute } from './routing';
 import type { ConcreteFloorId, FloorId, NavMode, RoomDef, RouteMode, RouteResult, ThemeMode } from './types';
 
@@ -91,7 +98,11 @@ scene.add(dirLight);
 
 // Build 3D Campus
 const campus = buildCampusScene(scene);
-campus.applyTheme('blueprint', scene);
+campus.applyTheme('realistic', scene);
+hemiLight.color.setHex(0xdff0ff);
+hemiLight.groundColor.setHex(0x6b8c4a);
+dirLight.color.setHex(0xfff4e0);
+dirLight.intensity = 0.85;
 renderer.shadowMap.needsUpdate = true;
 
 // Orbit Controls (touch + mouse)
@@ -110,7 +121,7 @@ orbit.touches = {
 // App State
 let activeFloor: FloorId = 'all';
 let navMode: NavMode = 'orbit';
-let themeMode: ThemeMode = 'blueprint';
+let themeMode: ThemeMode = 'realistic';
 let labelsEnabled = true;
 let cutawayEnabled = false;
 let routeMode: RouteMode = 'stairs';
@@ -855,21 +866,30 @@ document.getElementById('btn-toggle-dir')!.addEventListener('click', (e) => {
   (e.currentTarget as HTMLButtonElement).textContent = collapsed ? '+' : '−';
 });
 
-document.getElementById('btn-theme-blueprint')!.addEventListener('click', () => {
-  themeMode = 'blueprint';
-  document.body.classList.remove('theme-night');
-  document.getElementById('btn-theme-blueprint')!.classList.add('active');
-  document.getElementById('btn-theme-night')!.classList.remove('active');
-  campus.applyTheme('blueprint', scene);
-});
+function applyActiveTheme(theme: ThemeMode) {
+  themeMode = theme;
+  document.body.classList.toggle('theme-night', theme === 'night');
+  document.getElementById('btn-theme-realistic')!.classList.toggle('active', theme === 'realistic');
+  document.getElementById('btn-theme-blueprint')!.classList.toggle('active', theme === 'blueprint');
+  document.getElementById('btn-theme-night')!.classList.toggle('active', theme === 'night');
 
-document.getElementById('btn-theme-night')!.addEventListener('click', () => {
-  themeMode = 'night';
-  document.body.classList.add('theme-night');
-  document.getElementById('btn-theme-night')!.classList.add('active');
-  document.getElementById('btn-theme-blueprint')!.classList.remove('active');
-  campus.applyTheme('night', scene);
-});
+  if (theme === 'realistic') {
+    hemiLight.color.setHex(0xdff0ff);
+    hemiLight.groundColor.setHex(0x6b8c4a);
+    dirLight.color.setHex(0xfff4e0);
+    dirLight.intensity = 0.85;
+  } else {
+    hemiLight.color.setHex(0xffffff);
+    hemiLight.groundColor.setHex(0xc7d7f0);
+    dirLight.color.setHex(0xffffff);
+    dirLight.intensity = 0.62;
+  }
+  campus.applyTheme(theme, scene);
+}
+
+document.getElementById('btn-theme-realistic')!.addEventListener('click', () => applyActiveTheme('realistic'));
+document.getElementById('btn-theme-blueprint')!.addEventListener('click', () => applyActiveTheme('blueprint'));
+document.getElementById('btn-theme-night')!.addEventListener('click', () => applyActiveTheme('night'));
 
 // Interactive Mini-Map Click-to-Jump
 minimapCanvas.addEventListener('click', (e) => {
@@ -924,12 +944,12 @@ function updateWalkElevation() {
   const baseY = getFloorBaseY(walkFloor);
   let targetY = baseY + 1.9;
 
-  if (walkFloor !== '6' && walkPos.x >= 10.3 && walkPos.x <= 14.7 && walkPos.z >= -1.9 && walkPos.z <= 3.6) {
-    const zStart = 3.5;
+  if (walkFloor !== '6' && walkPos.x >= 11.4 && walkPos.x <= 16.0 && walkPos.z >= -2.1 && walkPos.z <= 3.8) {
+    const zStart = 3.7;
     const zMid = -0.5;
     if (walkPos.z <= zMid) {
       targetY = baseY + FLOOR_HEIGHT * 0.5 + 1.9;
-    } else if (walkPos.x < 12.5) {
+    } else if (walkPos.x < 13.7) {
       const frac = Math.max(0, Math.min(1, (zStart - walkPos.z) / (zStart - zMid)));
       targetY = baseY + frac * (FLOOR_HEIGHT * 0.5) + 1.9;
     } else {
@@ -939,7 +959,7 @@ function updateWalkElevation() {
         const nextIdx = FLOOR_ORDER.indexOf(walkFloor) + 1;
         if (nextIdx < FLOOR_ORDER.length) {
           setFloor(FLOOR_ORDER[nextIdx], false);
-          walkPos.z = 4.2;
+          walkPos.z = 4.4;
           return;
         }
       }
@@ -1021,12 +1041,19 @@ function drawMinimap() {
   const w = minimapCanvas.width;
   const h = minimapCanvas.height;
   const isNight = themeMode === 'night';
+  const isReal = themeMode === 'realistic';
 
-  minimapCtx.fillStyle = isNight ? '#071327' : '#f4f7fb';
+  minimapCtx.fillStyle = isNight ? '#071327' : isReal ? '#e6f2de' : '#f4f7fb';
   minimapCtx.fillRect(0, 0, w, h);
 
   const toX = (wx: number) => ((wx + 64) / 130) * w;
   const toY = (wz: number) => ((wz + 44) / 90) * h;
+
+  if (isReal) {
+    // Terracotta forecourt strip in front of A' Wing
+    minimapCtx.fillStyle = 'rgba(169, 86, 59, 0.35)';
+    minimapCtx.fillRect(toX(2), toY(13), toX(54) - toX(2), toY(21) - toY(13));
+  }
 
   const drawPoly = (pts: Array<[number, number]>) => {
     minimapCtx.beginPath();
@@ -1039,28 +1066,19 @@ function drawMinimap() {
     minimapCtx.stroke();
   };
 
-  minimapCtx.strokeStyle = isNight ? '#38bdf8' : '#0e244d';
-  minimapCtx.fillStyle = isNight ? 'rgba(56, 189, 248, 0.16)' : 'rgba(14, 36, 77, 0.14)';
+  minimapCtx.strokeStyle = isNight ? '#38bdf8' : isReal ? '#6e5c45' : '#0e244d';
+  minimapCtx.fillStyle = isNight
+    ? 'rgba(56, 189, 248, 0.16)'
+    : isReal
+    ? 'rgba(224, 214, 194, 0.92)'
+    : 'rgba(14, 36, 77, 0.14)';
   minimapCtx.lineWidth = 1;
 
-  drawPoly([
-    [-48, -28],
-    [-30, -28],
-    [-30, -21],
-    [-35.5, -21],
-    [-35.5, -2],
-    [-48, -2],
-  ]);
-  drawPoly([diagPt(-1, -9.2), diagPt(42.5, -9.2), diagPt(42.5, 3.2), diagPt(-1, 3.2)]);
-  if (activeFloor !== '6') {
-    drawPoly([swPt(-2, -1.5), swPt(21, -1.5), swPt(21, 9.8), swPt(-2, 9.8)]);
+  // Draw the unified mitered building polygon directly from campusData
+  const mapFloor: ConcreteFloorId = activeFloor === 'all' ? 'G' : activeFloor;
+  for (const poly of getFloorSlabsXZ(mapFloor)) {
+    drawPoly(poly);
   }
-  drawPoly([
-    [4.5, -2.5],
-    [52, -2.5],
-    [52, 13.0],
-    [4.5, 13.0],
-  ]);
 
   // Draw active route on minimap
   if (activeRoute && activeRoute.points.length > 1) {
@@ -1251,12 +1269,12 @@ function animate(now: number) {
     tmpEuler.set(walkPitch, walkYaw, 0, 'YXZ');
     camera.quaternion.setFromEuler(tmpEuler);
 
-    const [swX, swZ] = swPt(1.8, 3.0);
+    const [swX, swZ] = swPt(2.7, 4.3);
     const nearTransit =
-      (Math.abs(walkPos.x - 12.5) < 4.0 && Math.abs(walkPos.z - 2.0) < 4.8) ||
-      (Math.abs(walkPos.x - 6.8) < 3.5 && Math.abs(walkPos.z - 2.5) < 3.5) ||
-      (Math.abs(walkPos.x - -32.8) < 4.0 && Math.abs(walkPos.z - -23.0) < 4.5) ||
-      (walkFloor !== '6' && Math.hypot(walkPos.x - swX, walkPos.z - swZ) < 4.2);
+      (Math.abs(walkPos.x - 13.7) < 4.0 && Math.abs(walkPos.z - 2.0) < 4.8) ||
+      (Math.abs(walkPos.x - 5.5) < 3.5 && Math.abs(walkPos.z - 2.5) < 3.5) ||
+      (Math.abs(walkPos.x - -32.35) < 4.0 && Math.abs(walkPos.z - -26.5) < 4.8) ||
+      (walkFloor !== '6' && Math.hypot(walkPos.x - swX, walkPos.z - swZ) < 4.8);
 
     if (nearTransit && !routePlayActive) {
       const idx = FLOOR_ORDER.indexOf(walkFloor);
