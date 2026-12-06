@@ -12,6 +12,7 @@ export interface WallSegment {
   thickness?: number;
   height?: number;
   isWindowWall?: boolean;
+  isCorridorPartition?: boolean;
   doorOpenings?: Array<{
     /** Normalized position 0..1 along the wall */
     t: number;

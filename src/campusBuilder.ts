@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { buildWallsFromSegments, makeBox, makePolygonSlab, safeMerge } from './geometryBuilder';
 import {
+  createInteriorMaterials,
+  populateAuthenticRooms,
+  populateCorridorInteriors,
+} from './interiorDetails';
+import {
   CAMPUS_ROOMS,
   diagPt,
   FLOOR_HEIGHT,
@@ -130,10 +135,10 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
     lawn: new THREE.MeshLambertMaterial({ color: 0x5b9e31 }),
     walkway: new THREE.MeshLambertMaterial({ color: 0xa9563b }),
     road: new THREE.MeshLambertMaterial({ color: 0x4a5058 }),
-    wall: new THREE.MeshLambertMaterial({ color: 0xe0d6c2 }),
-    slab: new THREE.MeshLambertMaterial({ color: 0xd2cab9 }),
-    ceilingBeam: new THREE.MeshLambertMaterial({ color: 0xc9c0ae }),
-    corridor: new THREE.MeshLambertMaterial({ color: 0xc6beac }),
+    wall: new THREE.MeshLambertMaterial({ color: 0xede6d6 }),
+    slab: new THREE.MeshLambertMaterial({ color: 0xebe6dc }),
+    ceilingBeam: new THREE.MeshLambertMaterial({ color: 0xe6e1d7 }),
+    corridor: new THREE.MeshPhongMaterial({ color: 0x45494e, shininess: 68, specular: 0x808a96 }),
     glass: new THREE.MeshBasicMaterial({
       color: 0x2b3c4a,
       transparent: true,
@@ -144,20 +149,21 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
     board: new THREE.MeshLambertMaterial({ color: 0x1c4a35 }),
     edge: new THREE.LineBasicMaterial({ color: 0x594f42, transparent: true, opacity: 0.45 }),
     lineLight: new THREE.LineBasicMaterial({ color: 0xe5e7eb, transparent: true, opacity: 0.75 }),
-    furniture: new THREE.MeshLambertMaterial({ color: 0xb89060 }),
-    seat: new THREE.MeshLambertMaterial({ color: 0x3b424c }),
+    furniture: new THREE.MeshLambertMaterial({ color: 0xd8d0bd }),
+    seat: new THREE.MeshLambertMaterial({ color: 0x24272c }),
     lightPanel: new THREE.MeshBasicMaterial({ color: 0xfffcf2 }),
     column: new THREE.MeshLambertMaterial({ color: 0xd8ceba }),
     treeCanopy: new THREE.MeshLambertMaterial({ color: 0x2f6e24 }),
     treeTrunk: new THREE.MeshLambertMaterial({ color: 0x543c2a }),
     stairs: new THREE.MeshLambertMaterial({ color: 0xc9c1b0 }),
     utility: new THREE.MeshLambertMaterial({ color: 0xc98b60 }),
-    door: new THREE.MeshLambertMaterial({ color: 0x7e5333 }),
+    door: new THREE.MeshLambertMaterial({ color: 0x5b7a84 }),
     doorHover: new THREE.MeshLambertMaterial({ color: 0x2563eb, emissive: 0x1d4ed8, emissiveIntensity: 0.35 }),
     hotspot: new THREE.MeshBasicMaterial({ color: 0x1d4ed8, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
     curb: new THREE.MeshLambertMaterial({ color: 0xffffff }),
     car: new THREE.MeshLambertMaterial({ color: 0xffffff }),
   };
+  const intMats = createInteriorMaterials();
 
   const campusGroup = new THREE.Group();
   const buildingGroup = new THREE.Group();
@@ -363,13 +369,13 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
     const beamGeo = safeMerge(beamParts)!;
     group.add(new THREE.Mesh(beamGeo, mats.ceilingBeam));
 
-    // 4c. Structural RCC Columns (InstancedMesh -> 1 draw call per floor!)
+    // 4c. Structural RCC Columns (aligned cleanly with room partitions so glass bays stay clear!)
     const colPositions: Array<[number, number, number]> = [];
-    for (let cx = 11.2; cx <= 51.8; cx += 5.05) {
+    for (const cx of [11.2, 16.2, 21.3, 26.3, 31.3, 36.3, 42.5, 47.0, 51.8]) {
       colPositions.push([cx, -2.35, 0], [cx, 9.8, 0], [cx, 12.85, 0]);
     }
     colPositions.push([2.2, 12.85, 0], [6.5, 12.85, 0], [2.2, 9.8, 0], [8.5, 9.8, 0]);
-    for (const cz of [-27.8, -19.2, -10.6, -2.2]) {
+    for (const cz of fl === '4' || fl === '6' ? [-27.8, -19.2, -2.2] : [-27.8, -19.2, -10.6, -2.2]) {
       colPositions.push([-47.8, cz, 0], [-38.5, cz, 0], [-35.65, cz, 0]);
     }
     for (let cu = 0.5; cu <= 34.5; cu += 6.5) {
@@ -451,6 +457,12 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
       group.add(pivot);
 
       const doorId = `${fl}-door-${idx}`;
+      // Library 113/616 & Seminar 602 have dedicated custom doors
+      const isLibraryDoor =
+        (fl === '1' && Math.abs(d.hingeX - 40.19) < 1.2 && Math.abs(d.hingeZ - 9.8) < 0.5) ||
+        (fl === '6' && Math.abs(d.hingeX - 46.99) < 1.2 && Math.abs(d.hingeZ - 9.8) < 0.5) ||
+        (fl === '6' && Math.abs(d.hingeX + 38.5) < 0.5 && Math.abs(d.hingeZ + 11.1) < 1.5);
+      if (isLibraryDoor) pivot.visible = false;
       const record: InteractiveDoor = {
         id: doorId,
         floor: fl,
@@ -531,119 +543,19 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
       group.add(new THREE.Mesh(safeMerge(railParts)!, mats.trim));
     }
 
-    // 4g. Detailed Classroom, Lab, Studio, Seminar & Library Interiors
-    const furnParts: THREE.BufferGeometry[] = [];
-    const boardParts: THREE.BufferGeometry[] = [];
-    const deskInstances: Array<[number, number, number]> = []; // [x, z, rotY]
-
-    // Helper: populate a standard classroom/tutorial/seminar room with dais, board, teacher desk & student desks
-    const populateClassroom = (
-      cx: number,
-      cz: number,
-      w: number,
-      d: number,
-      rotY: number,
-      rows: number,
-      cols: number
-    ) => {
-      const c = Math.cos(rotY);
-      const s = Math.sin(rotY);
-      const toW = (lx: number, lz: number): [number, number] => [
-        cx + lx * c + lz * s,
-        cz - lx * s + lz * c,
-      ];
-      // Teaching Dais + Teacher Desk + Chalkboard at front (local -Z)
-      const [dx, dz] = toW(0, -d * 0.36);
-      furnParts.push(makeBox(w * 0.65, 0.16, 1.4, dx, baseY + 0.3, dz, rotY));
-      const [tx, tz] = toW(-w * 0.18, -d * 0.34);
-      furnParts.push(makeBox(1.3, 0.74, 0.65, tx, baseY + 0.72, tz, rotY));
-      const [bx, bz] = toW(0, -d * 0.48);
-      boardParts.push(makeBox(w * 0.56, 1.15, 0.06, bx, baseY + 1.85, bz, rotY));
-
-      // Student desk+bench rows
-      const startZ = -d * 0.12;
-      const stepZ = (d * 0.68) / Math.max(rows, 1);
-      const stepX = (w * 0.72) / Math.max(cols, 1);
-      for (let r = 0; r < rows; r++) {
-        for (let k = 0; k < cols; k++) {
-          const lx = -w * 0.36 + (k + 0.5) * stepX;
-          const lz = startZ + r * stepZ;
-          const [sx, sz] = toW(lx, lz);
-          deskInstances.push([sx, sz, rotY]);
-        }
-      }
-    };
-
-    // Populate rooms on this floor from CAMPUS_ROOMS metadata!
-    for (const room of CAMPUS_ROOMS) {
-      if (room.floor !== fl) continue;
-
-      if (room.category === 'classroom') {
-        if (room.id.includes('216') || room.id.includes('602')) {
-          // Large Seminar Hall facing solid partition wall
-          populateClassroom(room.x, room.z, 9.6, 7.6, Math.PI * 0.5, 4, 4);
-        } else if (room.x < -36) {
-          // B' Wing classrooms (facing South solid partition wall so West wall windows stay clear)
-          populateClassroom(room.x, room.z, 7.2, 7.2, Math.PI, 3, 3);
-        } else if (room.z < -2.6 && room.x < 6) {
-          // Diagonal Spine classrooms (facing solid partition wall along spine)
-          populateClassroom(room.x, room.z, 7.2, 5.2, diagRot + Math.PI * 0.5, 3, 3);
-        } else if (room.x > 15) {
-          // A' Wing classrooms (facing West solid partition wall so North windows stay unobstructed)
-          const wide = (room.areaSqm ?? 67) > 100;
-          populateClassroom(room.x, room.z, 10.2, wide ? 8.8 : 4.5, Math.PI * 0.5, wide ? 4 : 2, 4);
-        }
-      } else if (room.category === 'lab') {
-        // Laboratories & Computer Centers: long lab benches + equipment/monitors
-        const isSpine = room.z < -2.6 && room.x > -36 && room.x < 6;
-        const rot = isSpine ? diagRot : 0;
-        const c = Math.cos(rot);
-        const s = Math.sin(rot);
-        for (const lz of [-2.4, 0.2, 2.8]) {
-          const lx = room.x + lz * s;
-          const lzz = room.z + lz * c;
-          furnParts.push(makeBox(3.8, 0.76, 0.85, lx, baseY + 0.6, lzz, rot));
-          // Monitor / lab instrument silhouettes
-          boardParts.push(makeBox(3.2, 0.38, 0.14, lx, baseY + 1.18, lzz, rot));
-        }
-      } else if (room.category === 'studio') {
-        // Drawing Halls & Art Studios: drafting tables
-        for (const dz of [-2.6, 0.0, 2.6]) {
-          furnParts.push(makeBox(4.2, 0.84, 1.05, room.x, baseY + 0.64, room.z + dz));
-        }
-      } else if (room.category === 'library') {
-        // 113 Library (404 m²) & 616 Digital Library: bookshelves + reading tables
-        const span = (room.areaSqm ?? 150) > 250 ? [-9, -5.5, -2, 1.5, 5, 8.5] : [-2.2, 0.8, 3.2];
-        for (const ox of span) {
-          furnParts.push(makeBox(0.65, 2.05, 6.8, room.x + ox, baseY + 1.24, room.z - 0.8));
-        }
-        furnParts.push(makeBox(6.0, 0.74, 1.4, room.x, baseY + 0.59, room.z + 3.8));
-      } else if (room.category === 'office' || room.category === 'lounge') {
-        // Offices, Canteen, Common Rooms: conference/dining tables
-        furnParts.push(makeBox(3.4, 0.74, 1.4, room.x, baseY + 0.59, room.z));
-      }
-    }
-
-    if (deskInstances.length > 0) {
-      const deskInst = new THREE.InstancedMesh(deskUnitGeo, mats.furniture, deskInstances.length);
-      deskInstances.forEach(([dx, dz, ry], idx) => {
-        dummy.position.set(dx, baseY + 0.22, dz);
-        dummy.rotation.set(0, ry, 0);
-        dummy.scale.setScalar(1);
-        dummy.updateMatrix();
-        deskInst.setMatrixAt(idx, dummy.matrix);
-      });
-      interiorGroup.add(deskInst);
-    }
-
-    if (furnParts.length > 0) {
-      const furnGeo = safeMerge(furnParts)!;
-      interiorGroup.add(new THREE.Mesh(furnGeo, mats.furniture));
-      interiorGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(furnGeo, 25), mats.lineLight));
-    }
-    if (boardParts.length > 0) {
-      interiorGroup.add(new THREE.Mesh(safeMerge(boardParts)!, mats.board));
-    }
+    // 4g. Replicated Photo-Accurate Corridor & Room Interiors (Images 1–6)
+    populateCorridorInteriors(interiorGroup, fl, baseY, intMats);
+    populateAuthenticRooms(
+      interiorGroup,
+      fl,
+      baseY,
+      CAMPUS_ROOMS,
+      intMats,
+      deskUnitGeo,
+      mats.board,
+      mats.furniture,
+      mats.lineLight
+    );
 
     floorData[fl] = {
       floor: fl,
@@ -801,13 +713,13 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
       mats.lawn.color.setHex(0x5b9e31);
       mats.walkway.color.setHex(0xa9563b);
       mats.road.color.setHex(0x4a5058);
-      mats.wall.color.setHex(0xe0d6c2);
-      mats.slab.color.setHex(0xd2cab9);
-      mats.ceilingBeam.color.setHex(0xc9c0ae);
-      mats.corridor.color.setHex(0xc6beac);
+      mats.wall.color.setHex(0xede6d6);
+      mats.slab.color.setHex(0xebe6dc);
+      mats.ceilingBeam.color.setHex(0xe6e1d7);
+      mats.corridor.color.setHex(0x45494e);
       mats.glass.color.setHex(0x2b3c4a);
       mats.glass.opacity = 0.42;
-      mats.furniture.color.setHex(0xb89060);
+      mats.furniture.color.setHex(0xd8d0bd);
       mats.trim.color.setHex(0x4d463c);
       mats.board.color.setHex(0x1c4a35);
       mats.lightPanel.color.setHex(0xfffcf2);
@@ -819,7 +731,7 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
       mats.edge.color.setHex(0x594f42);
       mats.edge.opacity = 0.45;
       mats.lineLight.color.setHex(0xe5e7eb);
-      mats.door.color.setHex(0x7e5333);
+      mats.door.color.setHex(0x5b7a84);
       mats.hotspot.color.setHex(0x1d4ed8);
     } else if (theme === 'night') {
       targetScene.background = new THREE.Color(0x071327);

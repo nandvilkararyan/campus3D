@@ -557,9 +557,9 @@ export function getFloorWalls(floor: ConcreteFloorId): WallSegment[] {
     { x1: 6.8, z1: 5.2, x2: 6.8, z2: 13.0, doorOpenings: [{ t: 0.38, width: 1.4 }] },
     { x1: 2.0, z1: 13.0, x2: 6.8, z2: 13.0, thickness: 0.32, isWindowWall: true },
 
-    // Main Central Stairwell Enclosure (X: 11.2..16.2, Z: -2.5..5.2) — distinctly separated on all 4 sides!
+    // Main Central Stairwell & West Wall of Adjacent A' Wing Room (X=16.2 extends to Z=9.8 so only the corridor door enters the lab/room!)
     { x1: 11.2, z1: -2.5, x2: 11.2, z2: 5.2 },
-    { x1: 16.2, z1: -2.5, x2: 16.2, z2: 5.2 },
+    { x1: 16.2, z1: -2.5, x2: 16.2, z2: 9.8 },
     { x1: 11.2, z1: 5.2, x2: 16.2, z2: 5.2, doorOpenings: [{ t: 0.5, width: 2.2 }] },
 
     // A' Wing North, East & South Outer Walls
@@ -574,21 +574,74 @@ export function getFloorWalls(floor: ConcreteFloorId): WallSegment[] {
       isWindowWall: true,
       doorOpenings: floor === 'G' ? [{ t: 0.63, width: 3.0 }] : [],
     },
-    // A' Wing 10ft Passage Partition Wall (starts EAST of Main Stairwell at X=16.2 so Central Lobby stays open!)
-    {
-      x1: 16.2,
-      z1: 9.8,
-      x2: 52.0,
-      z2: 9.8,
-      doorOpenings: [
-        { t: 0.1, width: 1.4 },
-        { t: 0.24, width: 1.4 },
-        { t: 0.37, width: 1.4 },
-        { t: 0.51, width: 1.4 },
-        { t: 0.67, width: 1.6 },
-        { t: 0.86, width: 1.8 },
-      ],
-    }
+    // A' Wing 10ft Passage Partition Wall (glazed corridor partition with solid wall around 113/616 Library)
+    ...(floor === '1'
+      ? [
+          {
+            x1: 16.2,
+            z1: 9.8,
+            x2: 36.2,
+            z2: 9.8,
+            isCorridorPartition: true,
+            doorOpenings: [
+              { t: 0.18, width: 1.4 },
+              { t: 0.43, width: 1.4 },
+              { t: 0.66, width: 1.4 },
+              { t: 0.91, width: 1.4 },
+            ],
+          },
+          {
+            x1: 36.2,
+            z1: 9.8,
+            x2: 52.0,
+            z2: 9.8,
+            doorOpenings: [
+              { t: 0.25, width: 1.7 }, // 113 Library main entrance (X = 40.19)
+              { t: 0.68, width: 1.8 },
+            ],
+          },
+        ]
+      : floor === '6'
+      ? [
+          {
+            x1: 16.2,
+            z1: 9.8,
+            x2: 43.5,
+            z2: 9.8,
+            isCorridorPartition: true,
+            doorOpenings: [
+              { t: 0.13, width: 1.4 },
+              { t: 0.31, width: 1.4 },
+              { t: 0.48, width: 1.4 },
+              { t: 0.67, width: 1.4 },
+              { t: 0.88, width: 1.6 },
+            ],
+          },
+          {
+            x1: 43.5,
+            z1: 9.8,
+            x2: 52.0,
+            z2: 9.8,
+            doorOpenings: [{ t: 0.41, width: 1.8 }], // 616 Digital Library (X = 46.99)
+          },
+        ]
+      : [
+          {
+            x1: 16.2,
+            z1: 9.8,
+            x2: 52.0,
+            z2: 9.8,
+            isCorridorPartition: true,
+            doorOpenings: [
+              { t: 0.1, width: 1.4 },
+              { t: 0.24, width: 1.4 },
+              { t: 0.37, width: 1.4 },
+              { t: 0.51, width: 1.4 },
+              { t: 0.67, width: 1.6 },
+              { t: 0.86, width: 1.8 },
+            ],
+          },
+        ])
   );
 
   // A' Wing Interior Partitions (all strictly East of Main Stairwell X = 16.2)

@@ -200,6 +200,12 @@ export function buildWallsFromSegments(
               makeBox(thick * 0.55, winH, 0.06, mmx, baseY + sillH + winH * 0.5, mmz, angle)
             );
           }
+        } else if (seg.isCorridorPartition && wallH >= 2.6) {
+          // Top header beam only (Y: 3.28..wallH); lower glass & louvered transoms are rendered by corridorDetails
+          const topH = wallH - 3.28;
+          if (topH > 0.05) {
+            solidParts.push(makeBox(thick, topH, spLen, mx, baseY + 3.28 + topH * 0.5, mz, angle));
+          }
         } else {
           solidParts.push(makeBox(thick, wallH, spLen, mx, baseY + wallH * 0.5, mz, angle));
         }
