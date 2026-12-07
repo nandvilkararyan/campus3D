@@ -188,6 +188,16 @@ export const CAMPUS_ROOMS: RoomDef[] = [
     focusDistance: 50,
   },
   {
+    id: 'site-main-gate',
+    name: 'Main Entrance Gate & Banner',
+    category: 'parking',
+    floor: 'all',
+    x: 30,
+    y: 0,
+    z: 93,
+    focusDistance: 24,
+  },
+  {
     id: 'site-generator',
     name: 'Generator & Pump Yard',
     category: 'utility',

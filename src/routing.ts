@@ -292,6 +292,15 @@ function buildNavigationGraph(mode: RouteMode): {
   connect('ext:south-portico', 'room:site-parking');
   roomToNode.set('site-parking', 'room:site-parking');
 
+  addNode('ext:road-junction', 35.4, gy, 42.0, 'G', 'Follow approach road south from horizontal road');
+  addNode('ext:gate-threshold', 35.4, gy, 91.0, 'G', 'Pass through the Main Entrance Gate');
+  addNode('room:site-main-gate', 29.5, gy, 96.5, 'G', 'Arrive at Main Entrance Gate & Stone Banner');
+  connect('ext:south-portico', 'ext:road-junction');
+  connect('room:site-parking', 'ext:road-junction');
+  connect('ext:road-junction', 'ext:gate-threshold');
+  connect('ext:gate-threshold', 'room:site-main-gate');
+  roomToNode.set('site-main-gate', 'room:site-main-gate');
+
   addNode('ext:courtyard-entry', -35.2, gy, -10.5, 'G', 'Enter Open-To-Sky Courtyard');
   connect('G:b:3', 'ext:courtyard-entry');
   addNode('room:site-courtyard', -16, gy, 2, 'G', 'Arrive at Open-To-Sky Courtyard');

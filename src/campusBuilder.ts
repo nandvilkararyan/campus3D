@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildEntranceApproachAndGate } from './entranceGate';
 import { buildWallsFromSegments, makeBox, makePolygonSlab, safeMerge } from './geometryBuilder';
 import {
   createInteriorMaterials,
@@ -172,16 +173,23 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   campusGroup.add(buildingGroup);
 
   // 1. Site Ground, Sunlit Lawns & Architectural Grid
-  const groundGeo = new THREE.PlaneGeometry(240, 160);
+  const groundGeo = new THREE.PlaneGeometry(280, 240);
   groundGeo.rotateX(-Math.PI / 2);
   const ground = new THREE.Mesh(groundGeo, mats.ground);
-  ground.position.y = -0.05;
+  ground.position.set(0, -0.05, 35);
   ground.receiveShadow = true;
   campusGroup.add(ground);
 
-  // Foreground Lawn (south of rainbow curb Z=22..38 & Courtyard lawn, matching the campus photo)
+  // Foreground Lawn, Courtyard Lawn & Southern Approach Green Space
   const lawnParts = [
     makeBox(120, 0.04, 15.5, 1, -0.015, 29.8),
+    // Green lawns flanking the perpendicular vertical road (Z = 46.5..91.0)
+    makeBox(89.9, 0.04, 44.5, -14.05, -0.015, 68.75),
+    makeBox(21.1, 0.04, 44.5, 50.45, -0.015, 68.75),
+    // Outer green space beyond the gate & stone banner (Z = 91.0..124.0)
+    makeBox(88.8, 0.04, 33.0, -14.6, -0.015, 107.5),
+    makeBox(20.0, 0.04, 33.0, 51.0, -0.015, 107.5),
+    makeBox(11.2, 0.04, 25.5, 35.4, -0.015, 111.25),
     makePolygonSlab(
       [
         [-35.0, -2.5],
@@ -200,21 +208,23 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   lawnMesh.receiveShadow = true;
   campusGroup.add(lawnMesh);
 
-  const grid = new THREE.GridHelper(220, 55, 0x9fb4d6, 0xd6e1f2);
-  grid.position.y = -0.03;
+  const grid = new THREE.GridHelper(280, 70, 0x9fb4d6, 0xd6e1f2);
+  grid.position.set(0, -0.03, 35);
   grid.visible = false;
   campusGroup.add(grid);
 
   const siteLinePts: THREE.Vector3[] = [];
-  const addRectLines = (x1: number, z1: number, x2: number, z2: number, y = 0.02) => {
-    siteLinePts.push(
-      new THREE.Vector3(x1, y, z1), new THREE.Vector3(x2, y, z1),
-      new THREE.Vector3(x2, y, z1), new THREE.Vector3(x2, y, z2),
-      new THREE.Vector3(x2, y, z2), new THREE.Vector3(x1, y, z2),
-      new THREE.Vector3(x1, y, z2), new THREE.Vector3(x1, y, z1)
-    );
-  };
-  addRectLines(-64, -44, 66, 46, 0.02);
+  const yPlot = 0.02;
+  siteLinePts.push(
+    new THREE.Vector3(-64, yPlot, -44), new THREE.Vector3(66, yPlot, -44),
+    new THREE.Vector3(66, yPlot, -44), new THREE.Vector3(66, yPlot, 46),
+    new THREE.Vector3(-64, yPlot, -44), new THREE.Vector3(-64, yPlot, 46),
+    new THREE.Vector3(-64, yPlot, 46), new THREE.Vector3(30.9, yPlot, 46),
+    new THREE.Vector3(39.9, yPlot, 46), new THREE.Vector3(66, yPlot, 46),
+    // Vertical approach road curb guide lines down to road end (Z = 85.5)
+    new THREE.Vector3(30.9, yPlot, 46.5), new THREE.Vector3(30.9, yPlot, 85.5),
+    new THREE.Vector3(39.9, yPlot, 46.5), new THREE.Vector3(39.9, yPlot, 85.5)
+  );
 
   // 2. Campus Roads, Entry Plaza, Walkways & Parking
   const walkwayParts: THREE.BufferGeometry[] = [
@@ -250,13 +260,38 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   campusGroup.add(canopyMesh);
   campusGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(porticoCanopyGeo, 25), mats.edge));
 
-  // Road & Side Parking Bays (keeping foreground green lawn clear!)
+  // A' Wing Main Entrance Name Banner (867x351 => 2.47:1 ratio -> 6.1m x 2.47m)
+  const bannerBackingGeo = safeMerge([
+    makeBox(6.24, 2.61, 0.14, 35.4, 4.96, 16.02),
+    makeBox(0.16, 0.25, 0.16, 33.4, 3.68, 16.02),
+    makeBox(0.16, 0.25, 0.16, 37.4, 3.68, 16.02),
+  ])!;
+  const bannerBackingMesh = new THREE.Mesh(bannerBackingGeo, intMats.silverMetal);
+  bannerBackingMesh.castShadow = true;
+  campusGroup.add(bannerBackingMesh);
+  campusGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(bannerBackingGeo, 25), mats.edge));
+
+  const bannerTex = new THREE.TextureLoader().load('/assets/main-entrance-banner.jpg');
+  bannerTex.colorSpace = THREE.SRGBColorSpace;
+  bannerTex.anisotropy = 4;
+  const bannerMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.1, 2.47),
+    new THREE.MeshBasicMaterial({ map: bannerTex })
+  );
+  bannerMesh.position.set(35.4, 4.96, 16.1);
+  campusGroup.add(bannerMesh);
+
+  // Road, Perpendicular Southern Approach Road & Side Parking Bays
   const roadParts: THREE.BufferGeometry[] = [
     makeBox(128, 0.05, 9.0, 1, 0.005, 42),
+    // Perpendicular vertical road starting at horizontal road (Z=46.5) and stopping at Z=85.5
+    makeBox(9.0, 0.05, 39.0, 35.4, 0.005, 66.0),
     makeBox(26, 0.05, 12.0, -41, 0.005, 29),
     makeBox(14, 0.05, 6.5, 18, 0.005, 18.2),
   ];
-  campusGroup.add(new THREE.Mesh(safeMerge(roadParts)!, mats.road));
+  const roadMesh = new THREE.Mesh(safeMerge(roadParts)!, mats.road);
+  roadMesh.receiveShadow = true;
+  campusGroup.add(roadMesh);
 
   for (let i = 0; i < 4; i++) {
     const px = 12 + i * 3.2;
@@ -269,6 +304,12 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
   for (let rx = -58; rx < 62; rx += 6) {
     siteLinePts.push(new THREE.Vector3(rx, 0.04, 42), new THREE.Vector3(rx + 3.2, 0.04, 42));
   }
+  for (let rz = 47.5; rz < 83.5; rz += 6) {
+    siteLinePts.push(new THREE.Vector3(35.4, 0.04, rz), new THREE.Vector3(35.4, 0.04, rz + 3.2));
+  }
+  siteLinePts.push(new THREE.Vector3(31.3, 0.04, 85.2), new THREE.Vector3(39.5, 0.04, 85.2));
+
+  const entranceGate = buildEntranceApproachAndGate(campusGroup, mats.edge, intMats.silverMetal);
 
   // 3. Site Utilities (Generator & Pump Room)
   const [genX, genZ] = diagPt(26, -15.5);
@@ -607,6 +648,9 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
     [-55, -34, 1.2], [-55, -18, 1.1], [-55, 0, 1.15], [-42, -36, 1.1], [-22, -34, 1.05],
     [-4, -26, 1.1], [12, -16, 1.0], [28, -12, 1.15], [46, -12, 1.2], [58, -4, 1.15], [58, 14, 1.2],
     [-52, 22, 1.1], [-18, 22, 1.05], [54, 24, 1.2], [-52, 33, 1.0], [54, 33, 1.1],
+    // Trees flanking the vertical approach road & outside the main gate
+    [26.5, 58, 1.05], [44.5, 58, 1.1], [26.5, 74, 1.1], [44.5, 74, 1.05],
+    [13.5, 97, 1.15], [49.0, 97, 1.15], [22.0, 110, 1.1], [47.0, 110, 1.05],
   ];
   const trunkGeo = new THREE.CylinderGeometry(0.22, 0.3, 2.2, 7);
   trunkGeo.translate(0, 1.1, 0);
@@ -700,9 +744,10 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
 
   // Instant Theme Switcher
   const applyTheme = (theme: ThemeMode, targetScene: THREE.Scene) => {
+    entranceGate.applyTheme(theme);
     if (theme === 'realistic') {
       targetScene.background = new THREE.Color(0x7bb7e8);
-      targetScene.fog = new THREE.Fog(0x9ccbf0, 175, 360);
+      targetScene.fog = new THREE.Fog(0x9ccbf0, 195, 420);
       grid.visible = false;
       lawnMesh.visible = true;
       curbInst.visible = true;
@@ -735,7 +780,7 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
       mats.hotspot.color.setHex(0x1d4ed8);
     } else if (theme === 'night') {
       targetScene.background = new THREE.Color(0x071327);
-      targetScene.fog = new THREE.Fog(0x071327, 150, 320);
+      targetScene.fog = new THREE.Fog(0x071327, 180, 390);
       grid.visible = true;
       lawnMesh.visible = false;
       curbInst.visible = false;
@@ -767,7 +812,7 @@ export function buildCampusScene(scene: THREE.Scene): CampusSceneRefs {
       mats.hotspot.color.setHex(0x38bdf8);
     } else {
       targetScene.background = new THREE.Color(0xf4f7fb);
-      targetScene.fog = new THREE.Fog(0xf4f7fb, 160, 340);
+      targetScene.fog = new THREE.Fog(0xf4f7fb, 185, 400);
       grid.visible = true;
       lawnMesh.visible = false;
       curbInst.visible = false;

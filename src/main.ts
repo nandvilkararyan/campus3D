@@ -76,8 +76,8 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 
-const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.2, 480);
-camera.position.set(2, 58, 78);
+const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.2, 580);
+camera.position.set(12, 86, 154);
 
 // Lighting
 const hemiLight = new THREE.HemisphereLight(0xffffff, 0xc7d7f0, 0.92);
@@ -88,11 +88,11 @@ dirLight.position.set(50, 105, 65);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.set(1024, 1024);
 dirLight.shadow.camera.near = 10;
-dirLight.shadow.camera.far = 260;
-dirLight.shadow.camera.left = -85;
-dirLight.shadow.camera.right = 85;
-dirLight.shadow.camera.top = 70;
-dirLight.shadow.camera.bottom = -70;
+dirLight.shadow.camera.far = 340;
+dirLight.shadow.camera.left = -125;
+dirLight.shadow.camera.right = 125;
+dirLight.shadow.camera.top = 125;
+dirLight.shadow.camera.bottom = -125;
 dirLight.shadow.bias = -0.0006;
 scene.add(dirLight);
 
@@ -111,8 +111,8 @@ orbit.enableDamping = true;
 orbit.dampingFactor = 0.08;
 orbit.maxPolarAngle = Math.PI * 0.495;
 orbit.minDistance = 2;
-orbit.maxDistance = 210;
-orbit.target.set(2, 6, -2);
+orbit.maxDistance = 260;
+orbit.target.set(8, 4, 26);
 orbit.touches = {
   ONE: THREE.TOUCH.ROTATE,
   TWO: THREE.TOUCH.DOLLY_PAN,
@@ -639,7 +639,7 @@ function setFloor(floor: FloorId, moveCamera = true) {
   if (floor === 'all') {
     subtitleEl.textContent = 'Engineering & Visual Arts · G+6 Blueprint';
     if (moveCamera && navMode === 'orbit') {
-      gsapFlyTo(2, 58, 78, 2, 6, -2);
+      gsapFlyTo(12, 86, 154, 8, 4, 26);
     }
   } else {
     const baseY = getFloorBaseY(floor);
@@ -891,13 +891,18 @@ document.getElementById('btn-theme-realistic')!.addEventListener('click', () => 
 document.getElementById('btn-theme-blueprint')!.addEventListener('click', () => applyActiveTheme('blueprint'));
 document.getElementById('btn-theme-night')!.addEventListener('click', () => applyActiveTheme('night'));
 
+const MINIMAP_MIN_X = -89;
+const MINIMAP_SPAN_X = 180;
+const MINIMAP_MIN_Z = -40;
+const MINIMAP_SPAN_Z = 148;
+
 // Interactive Mini-Map Click-to-Jump
 minimapCanvas.addEventListener('click', (e) => {
   const rect = minimapCanvas.getBoundingClientRect();
   const nx = (e.clientX - rect.left) / rect.width;
   const nz = (e.clientY - rect.top) / rect.height;
-  const worldX = -64 + nx * 130;
-  const worldZ = -44 + nz * 90;
+  const worldX = MINIMAP_MIN_X + nx * MINIMAP_SPAN_X;
+  const worldZ = MINIMAP_MIN_Z + nz * MINIMAP_SPAN_Z;
   if (navMode === 'walk') {
     walkPos.x = worldX;
     walkPos.z = worldZ;
@@ -1016,7 +1021,11 @@ function updateLabels() {
       continue;
     }
 
-    tmpVec.set(room.x, room.y + (room.floor === 'all' ? 7 : 2.1), room.z);
+    tmpVec.set(
+      room.x,
+      room.y + (room.floor === 'all' ? (room.category === 'building' ? 16 : 4) : 2.1),
+      room.z
+    );
     tmpVec.project(camera);
 
     if (tmpVec.z > 1 || tmpVec.z < -1) {
@@ -1046,14 +1055,21 @@ function drawMinimap() {
   minimapCtx.fillStyle = isNight ? '#071327' : isReal ? '#e6f2de' : '#f4f7fb';
   minimapCtx.fillRect(0, 0, w, h);
 
-  const toX = (wx: number) => ((wx + 64) / 130) * w;
-  const toY = (wz: number) => ((wz + 44) / 90) * h;
+  const toX = (wx: number) => ((wx - MINIMAP_MIN_X) / MINIMAP_SPAN_X) * w;
+  const toY = (wz: number) => ((wz - MINIMAP_MIN_Z) / MINIMAP_SPAN_Z) * h;
 
   if (isReal) {
     // Terracotta forecourt strip in front of A' Wing
     minimapCtx.fillStyle = 'rgba(169, 86, 59, 0.35)';
     minimapCtx.fillRect(toX(2), toY(13), toX(54) - toX(2), toY(21) - toY(13));
   }
+
+  // Horizontal & Perpendicular Approach Roads + Main Gate Marker
+  minimapCtx.fillStyle = isNight ? 'rgba(56, 189, 248, 0.2)' : isReal ? 'rgba(74, 80, 88, 0.65)' : 'rgba(51, 83, 135, 0.22)';
+  minimapCtx.fillRect(toX(-63), toY(37.5), toX(65) - toX(-63), toY(46.5) - toY(37.5));
+  minimapCtx.fillRect(toX(30.9), toY(46.5), toX(39.9) - toX(30.9), toY(85.5) - toY(46.5));
+  minimapCtx.fillStyle = isNight ? '#38bdf8' : '#8f4c3a';
+  minimapCtx.fillRect(toX(26), toY(89.5), toX(44.8) - toX(26), Math.max(3, toY(92.5) - toY(89.5)));
 
   const drawPoly = (pts: Array<[number, number]>) => {
     minimapCtx.beginPath();
